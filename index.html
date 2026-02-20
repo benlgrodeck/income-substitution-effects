@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Income &amp; Substitution Effects</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0f1117;color:#e0e0e0;min-height:100vh;display:flex;flex-direction:column}
+  h1{text-align:center;padding:18px 20px 4px;font-size:1.6rem;font-weight:700;background:linear-gradient(90deg,#f59e0b,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .subtitle{text-align:center;font-size:.85rem;color:#888;padding-bottom:12px}
+  .app{display:flex;flex:1;gap:0;overflow:hidden}
+  .sidebar{width:370px;min-width:320px;background:#161822;border-right:1px solid #252840;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+  .canvas-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;position:relative}
+  canvas{background:#0d0f18;border-radius:12px;border:1px solid #252840;max-width:100%;max-height:100%}
+  .panel{background:#1c1f2e;border-radius:10px;padding:16px;border:1px solid #252840}
+  .panel h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:#f59e0b;margin-bottom:12px;font-weight:600}
+  .slider-group{margin-bottom:14px}
+  .slider-group:last-child{margin-bottom:0}
+  .slider-label{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:4px;color:#aaa}
+  .slider-label span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+  .slider-label .val-orig{color:#60a5fa}
+  .slider-label .val-new{color:#f87171}
+  .slider-label .val-neutral{color:#c084fc}
+  input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:3px;background:#252840;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#ef4444);cursor:pointer;border:2px solid #0f1117}
+  .info-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #252840;font-size:.8rem}
+  .info-row:last-child{border-bottom:none}
+  .info-row .label{color:#888}
+  .info-row .value{font-weight:600;font-variant-numeric:tabular-nums}
+  .effect-row{display:flex;justify-content:space-between;padding:7px 0;font-size:.82rem;font-weight:600}
+  .effect-sub{color:#a78bfa}
+  .effect-inc{color:#34d399}
+  .effect-total{color:#fbbf24;border-top:1px solid #252840;padding-top:8px}
+  .point-a{color:#60a5fa}
+  .point-b{color:#a78bfa}
+  .point-c{color:#f87171}
+  .step-controls{display:flex;gap:8px;flex-wrap:wrap}
+  .step-btn{flex:1;min-width:60px;padding:8px 4px;border:1px solid #f59e0b40;background:#f59e0b10;color:#fcd34d;border-radius:8px;font-size:.75rem;cursor:pointer;transition:all .2s;text-align:center}
+  .step-btn:hover{background:#f59e0b25;border-color:#f59e0b80}
+  .step-btn.active{background:#f59e0b30;border-color:#f59e0b;color:#fff}
+  .step-desc{font-size:.78rem;line-height:1.6;color:#999;margin-top:10px;min-height:50px}
+  .step-desc strong{color:#ccc}
+  .edu-section{font-size:.78rem;line-height:1.6;color:#999}
+  .edu-section strong{color:#c9c9c9}
+  .edu-section p{margin-bottom:8px}
+  .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:.73rem}
+  .legend-item{display:flex;align-items:center;gap:5px}
+  .legend-swatch{width:16px;height:3px;border-radius:2px}
+  .instructions{font-size:.75rem;color:#666;text-align:center;padding:6px 20px 8px;border-top:1px solid #252840;background:#161822}
+  @media(max-width:900px){
+    .app{flex-direction:column}
+    .sidebar{width:100%;min-width:auto;border-right:none;border-bottom:1px solid #252840;max-height:50vh;overflow-y:auto}
+  }
+</style>
+</head>
+<body>
+<h1>Income &amp; Substitution Effects</h1>
+<p class="subtitle">Decomposing a price change into substitution and income effects (Hicksian decomposition)</p>
+<div class="app">
+  <div class="sidebar">
+    <div class="panel">
+      <h3>Parameters</h3>
+      <div class="slider-group">
+        <div class="slider-label"><span>Original Price of X (P<sub>x1</sub>)</span><span class="val-orig" id="px1-val">2.00</span></div>
+        <input type="range" id="px1" min="0.5" max="8" step="0.25" value="2">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>New Price of X (P<sub>x2</sub>)</span><span class="val-new" id="px2-val">4.00</span></div>
+        <input type="range" id="px2" min="0.5" max="8" step="0.25" value="4">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>Price of Y (P<sub>y</sub>)</span><span class="val-neutral" id="py-val">2.00</span></div>
+        <input type="range" id="py" min="0.5" max="8" step="0.25" value="2">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>Income (M)</span><span class="val-neutral" id="m-val">100</span></div>
+        <input type="range" id="m" min="30" max="200" step="5" value="100">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>Preference weight (α)</span><span class="val-neutral" id="a-val">0.50</span></div>
+        <input type="range" id="a" min="0.15" max="0.85" step="0.05" value="0.5">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Step-by-Step</h3>
+      <div class="step-controls">
+        <button class="step-btn active" data-step="0">All</button>
+        <button class="step-btn" data-step="1">1. Original</button>
+        <button class="step-btn" data-step="2">2. Price Δ</button>
+        <button class="step-btn" data-step="3">3. Compensate</button>
+        <button class="step-btn" data-step="4">4. Decompose</button>
+      </div>
+      <div class="step-desc" id="step-desc"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Bundles</h3>
+      <div class="info-row"><span class="label point-a">A (Original)</span><span class="value point-a" id="bundle-a">—</span></div>
+      <div class="info-row"><span class="label point-b">B (Compensated)</span><span class="value point-b" id="bundle-b">—</span></div>
+      <div class="info-row"><span class="label point-c">C (New)</span><span class="value point-c" id="bundle-c">—</span></div>
+      <div style="height:8px"></div>
+      <div class="effect-row effect-sub"><span>Substitution Effect (ΔX)</span><span id="sub-effect">—</span></div>
+      <div class="effect-row effect-inc"><span>Income Effect (ΔX)</span><span id="inc-effect">—</span></div>
+      <div class="effect-row effect-total"><span>Total Effect (ΔX)</span><span id="total-effect">—</span></div>
+    </div>
+
+    <div class="panel">
+      <h3>Legend</h3>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:#60a5fa"></span> Original BL</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#f87171"></span> New BL</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#a78bfa;border-style:dashed"></span> Compensated BL</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#60a5fa;height:10px;width:10px;border-radius:50%"></span> Point A</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#a78bfa;height:10px;width:10px;border-radius:50%"></span> Point B</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#f87171;height:10px;width:10px;border-radius:50%"></span> Point C</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>How It Works</h3>
+      <div class="edu-section">
+        <p>When the price of X changes, the consumer adjusts their bundle. This total change can be split into two parts:</p>
+        <p><strong style="color:#a78bfa">Substitution Effect (A→B):</strong> Holding utility constant, the consumer substitutes toward the relatively cheaper good. We find B by asking: at the <em>new</em> prices, what bundle achieves the <em>original</em> utility at minimum cost?</p>
+        <p><strong style="color:#34d399">Income Effect (B→C):</strong> The price change also changes real purchasing power. Moving from the compensated budget to the actual new budget shifts consumption of both goods (for normal goods).</p>
+      </div>
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="graph" width="700" height="700"></canvas>
+  </div>
+</div>
+<div class="instructions">Adjust sliders to change prices &amp; see effects · Use step buttons to walk through the decomposition</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('graph');
+  const ctx = canvas.getContext('2d');
+  const DPR = window.devicePixelRatio || 1;
+
+  function sizeCanvas() {
+    const wrap = canvas.parentElement;
+    const s = Math.min(wrap.clientWidth - 32, wrap.clientHeight - 32, 700);
+    canvas.style.width = s + 'px';
+    canvas.style.height = s + 'px';
+    canvas.width = s * DPR;
+    canvas.height = s * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    return s;
+  }
+  let SIZE = sizeCanvas();
+  window.addEventListener('resize', () => { SIZE = sizeCanvas(); draw(); });
+
+  const M_LEFT = 55, M_BOTTOM = 50, M_TOP = 25, M_RIGHT = 25;
+  const AXIS_MAX = 100;
+
+  // CES parameters
+  const RHO = 0.5;
+  const SIGMA = 1 / (1 - RHO); // = 2
+
+  // State
+  let px1 = 2, px2 = 4, pyVal = 2, income = 100, alpha = 0.5;
+  let step = 0; // 0=all, 1=original, 2=price change, 3=compensate, 4=decompose
+
+  // Sliders
+  const sl = {
+    px1: document.getElementById('px1'),
+    px2: document.getElementById('px2'),
+    py: document.getElementById('py'),
+    m: document.getElementById('m'),
+    a: document.getElementById('a')
+  };
+  const vl = {
+    px1: document.getElementById('px1-val'),
+    px2: document.getElementById('px2-val'),
+    py: document.getElementById('py-val'),
+    m: document.getElementById('m-val'),
+    a: document.getElementById('a-val')
+  };
+
+  function readSliders() {
+    px1 = +sl.px1.value; px2 = +sl.px2.value;
+    pyVal = +sl.py.value; income = +sl.m.value; alpha = +sl.a.value;
+    vl.px1.textContent = px1.toFixed(2);
+    vl.px2.textContent = px2.toFixed(2);
+    vl.py.textContent = pyVal.toFixed(2);
+    vl.m.textContent = income;
+    vl.a.textContent = alpha.toFixed(2);
+  }
+
+  Object.values(sl).forEach(s => s.addEventListener('input', () => { readSliders(); draw(); }));
+
+  // Step buttons
+  document.querySelectorAll('.step-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.step-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      step = +btn.dataset.step;
+      draw();
+    });
+  });
+
+  // --- CES math ---
+  function utility(x, y) {
+    if (x <= 0 || y <= 0) return 0;
+    return Math.pow(alpha * Math.pow(x, RHO) + (1 - alpha) * Math.pow(y, RHO), 1 / RHO);
+  }
+
+  function mrs(x, y) {
+    if (x <= 0 || y <= 0) return Infinity;
+    return (alpha / (1 - alpha)) * Math.pow(x / y, RHO - 1);
+  }
+
+  function demand(pxv, pyv, m) {
+    const aSig = Math.pow(alpha, SIGMA);
+    const bSig = Math.pow(1 - alpha, SIGMA);
+    const pxT = Math.pow(pxv, 1 - SIGMA);
+    const pyT = Math.pow(pyv, 1 - SIGMA);
+    const D = aSig * pxT + bSig * pyT;
+    return {
+      x: (aSig * Math.pow(pxv, -SIGMA) / D) * m,
+      y: (bSig * Math.pow(pyv, -SIGMA) / D) * m
+    };
+  }
+
+  function icY(x, U) {
+    if (x <= 0) return Infinity;
+    const uRho = Math.pow(U, RHO);
+    const xRho = alpha * Math.pow(x, RHO);
+    const rem = uRho - xRho;
+    if (rem <= 0) return 0;
+    return Math.pow(rem / (1 - alpha), 1 / RHO);
+  }
+
+  // CES expenditure function: minimum cost to achieve utility U at prices (pxv, pyv)
+  // For CES: E(px,py,U) = U * (alpha^sigma * px^(1-sigma) + (1-alpha)^sigma * py^(1-sigma))^(1/(1-sigma))
+  function expenditure(pxv, pyv, U) {
+    const aSig = Math.pow(alpha, SIGMA);
+    const bSig = Math.pow(1 - alpha, SIGMA);
+    const pxT = Math.pow(pxv, 1 - SIGMA);
+    const pyT = Math.pow(pyv, 1 - SIGMA);
+    const priceIndex = Math.pow(aSig * pxT + bSig * pyT, 1 / (1 - SIGMA));
+    return U * priceIndex;
+  }
+
+  // Fixed IC levels
+  const IC_LEVELS = [5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 75, 90];
+
+  // Canvas transforms
+  function toCanvas(x, y) {
+    const plotW = SIZE - M_LEFT - M_RIGHT;
+    const plotH = SIZE - M_TOP - M_BOTTOM;
+    return {
+      cx: M_LEFT + (x / AXIS_MAX) * plotW,
+      cy: SIZE - M_BOTTOM - (y / AXIS_MAX) * plotH
+    };
+  }
+  function fromCanvas(cx, cy) {
+    const plotW = SIZE - M_LEFT - M_RIGHT;
+    const plotH = SIZE - M_TOP - M_BOTTOM;
+    return {
+      x: ((cx - M_LEFT) / plotW) * AXIS_MAX,
+      y: ((SIZE - M_BOTTOM - cy) / plotH) * AXIS_MAX
+    };
+  }
+
+  function drawBudgetLine(pxv, pyv, m, color, dash, lineWidth) {
+    const xInt = m / pxv;
+    const yInt = m / pyv;
+    // Clamp to visible area
+    let x0 = 0, y0 = yInt, x1 = xInt, y1 = 0;
+    if (y0 > AXIS_MAX) { x0 = (m - pyv * AXIS_MAX) / pxv; y0 = AXIS_MAX; }
+    if (x1 > AXIS_MAX) { y1 = (m - pxv * AXIS_MAX) / pyv; x1 = AXIS_MAX; }
+    if (x0 < 0 || y1 < 0) return;
+    const s = toCanvas(x0, y0);
+    const e = toCanvas(x1, y1);
+    ctx.strokeStyle = color + '30';
+    ctx.lineWidth = lineWidth + 4;
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(s.cx, s.cy); ctx.lineTo(e.cx, e.cy); ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(s.cx, s.cy); ctx.lineTo(e.cx, e.cy); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawIC(U, color, lineWidth, dash) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.setLineDash(dash || []);
+    ctx.beginPath();
+    let started = false;
+    const stp = AXIS_MAX / 500;
+    for (let gx = stp; gx < AXIS_MAX * 1.5; gx += stp) {
+      const gy = icY(gx, U);
+      if (gy > AXIS_MAX * 1.5 || gy < 0) continue;
+      const { cx, cy } = toCanvas(gx, gy);
+      if (!started) { ctx.moveTo(cx, cy); started = true; }
+      else ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawPoint(x, y, color, label, labelPos) {
+    if (x < 0 || x > AXIS_MAX || y < 0 || y > AXIS_MAX) return;
+    const p = toCanvas(x, y);
+    // Glow
+    ctx.beginPath();
+    ctx.arc(p.cx, p.cy, 14, 0, Math.PI * 2);
+    ctx.fillStyle = color + '20';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(p.cx, p.cy, 8, 0, Math.PI * 2);
+    ctx.fillStyle = color + '40';
+    ctx.fill();
+    // Dot
+    ctx.beginPath();
+    ctx.arc(p.cx, p.cy, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#0f1117';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Label
+    const offX = labelPos === 'left' ? -14 : 12;
+    const align = labelPos === 'left' ? 'right' : 'left';
+    ctx.fillStyle = color;
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = align;
+    ctx.fillText(label, p.cx + offX, p.cy - 10);
+    ctx.font = '10px system-ui';
+    ctx.fillStyle = color + 'b0';
+    ctx.fillText(`(${x.toFixed(1)}, ${y.toFixed(1)})`, p.cx + offX, p.cy + 4);
+  }
+
+  function drawArrow(x1, y1, x2, y2, color, label, above) {
+    const p1 = toCanvas(x1, y1);
+    const p2 = toCanvas(x2, y2);
+    const yOff = above ? -8 : 8;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(p1.cx, p1.cy + yOff);
+    ctx.lineTo(p2.cx, p2.cy + yOff);
+    ctx.stroke();
+    // Arrowhead
+    const dx = p2.cx - p1.cx;
+    const dy = 0;
+    const len = Math.abs(dx);
+    if (len > 10) {
+      const dir = dx > 0 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(p2.cx, p2.cy + yOff);
+      ctx.lineTo(p2.cx - dir * 8, p2.cy + yOff - 5);
+      ctx.lineTo(p2.cx - dir * 8, p2.cy + yOff + 5);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    // Label
+    const midX = (p1.cx + p2.cx) / 2;
+    ctx.fillStyle = color;
+    ctx.font = '10px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, midX, p1.cy + yOff + (above ? -8 : 16));
+  }
+
+  // Dashed drop lines from point to X axis
+  function drawDropLine(x, y, color) {
+    const p = toCanvas(x, y);
+    const ax = toCanvas(x, 0);
+    ctx.strokeStyle = color + '40';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(p.cx, p.cy);
+    ctx.lineTo(ax.cx, ax.cy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  const stepDescs = [
+    'Showing all elements: original equilibrium (A), new equilibrium (C), and the compensated bundle (B) that decomposes the price change into substitution and income effects.',
+    '<strong>Step 1:</strong> The consumer starts at bundle <strong style="color:#60a5fa">A</strong>, the optimal point on the original budget line at prices P<sub>x1</sub> and P<sub>y</sub>.',
+    '<strong>Step 2:</strong> The price of X changes to P<sub>x2</sub>. The budget line pivots, and the consumer moves to the new optimum <strong style="color:#f87171">C</strong>. The total change in X is the <em>total effect</em>.',
+    '<strong>Step 3:</strong> To isolate the substitution effect, we ask: what bundle on the <em>original IC</em> would the consumer choose at the <em>new</em> prices? We shift the new budget line until it is tangent to the original IC. This gives the compensated bundle <strong style="color:#a78bfa">B</strong>.',
+    '<strong>Step 4:</strong> The movement A→B (along the original IC) is the <strong style="color:#a78bfa">substitution effect</strong> — pure response to relative prices. The movement B→C (between ICs) is the <strong style="color:#34d399">income effect</strong> — the change in real purchasing power.'
+  ];
+
+  function draw() {
+    const W = SIZE, H = SIZE;
+    ctx.clearRect(0, 0, W, H);
+    const plotW = W - M_LEFT - M_RIGHT;
+    const plotH = H - M_TOP - M_BOTTOM;
+
+    // Grid
+    ctx.strokeStyle = '#1a1d2e';
+    ctx.lineWidth = 1;
+    const gridCount = 10;
+    for (let i = 0; i <= gridCount; i++) {
+      const gx = M_LEFT + (i / gridCount) * plotW;
+      const gy = H - M_BOTTOM - (i / gridCount) * plotH;
+      ctx.beginPath(); ctx.moveTo(gx, M_TOP); ctx.lineTo(gx, H - M_BOTTOM); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(M_LEFT, gy); ctx.lineTo(W - M_RIGHT, gy); ctx.stroke();
+    }
+
+    // Axes
+    ctx.strokeStyle = '#3a3d55';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(M_LEFT, M_TOP);
+    ctx.lineTo(M_LEFT, H - M_BOTTOM);
+    ctx.lineTo(W - M_RIGHT, H - M_BOTTOM);
+    ctx.stroke();
+
+    // Axis labels
+    ctx.fillStyle = '#888';
+    ctx.font = '12px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('Good X', W / 2, H - 8);
+    ctx.save();
+    ctx.translate(14, H / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Good Y', 0, 0);
+    ctx.restore();
+
+    // Tick labels
+    ctx.fillStyle = '#555';
+    ctx.font = '10px system-ui';
+    ctx.textAlign = 'center';
+    for (let i = 1; i <= gridCount; i++) {
+      const v = (i / gridCount) * AXIS_MAX;
+      const gx = M_LEFT + (i / gridCount) * plotW;
+      const gy = H - M_BOTTOM - (i / gridCount) * plotH;
+      ctx.fillText(v.toFixed(0), gx, H - M_BOTTOM + 16);
+      ctx.textAlign = 'right';
+      ctx.fillText(v.toFixed(0), M_LEFT - 8, gy + 4);
+      ctx.textAlign = 'center';
+    }
+
+    // Compute bundles
+    const A = demand(px1, pyVal, income);
+    const uA = utility(A.x, A.y);
+    const C = demand(px2, pyVal, income);
+    const uC = utility(C.x, C.y);
+
+    // Compensated income: cost to achieve uA at new prices
+    const mComp = expenditure(px2, pyVal, uA);
+    const B = demand(px2, pyVal, mComp);
+
+    const showOrig = step === 0 || step === 1 || step >= 3;
+    const showNew = step === 0 || step >= 2;
+    const showComp = step === 0 || step >= 3;
+    const showDecomp = step === 0 || step === 4;
+
+    // Clip region
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(M_LEFT, M_TOP, plotW, plotH);
+    ctx.clip();
+
+    // Background ICs
+    for (const U of IC_LEVELS) {
+      const isUA = Math.abs(U - uA) < 1;
+      const isUC = Math.abs(U - uC) < 1;
+      if (isUA || isUC) continue;
+      drawIC(U, 'rgba(120,120,160,0.2)', 1, []);
+    }
+
+    // Original IC (through A)
+    if (showOrig) {
+      drawIC(uA, '#60a5fa', 2.5, []);
+      // Label
+      const lx = Math.min(A.x * 2.2, AXIS_MAX * 0.9);
+      const ly = icY(lx, uA);
+      if (ly > 2 && ly < AXIS_MAX) {
+        const lp = toCanvas(lx, ly);
+        ctx.fillStyle = '#60a5fa';
+        ctx.font = '10px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(`U₁ = ${uA.toFixed(1)}`, lp.cx + 4, lp.cy - 5);
+      }
+    }
+
+    // New IC (through C)
+    if (showNew && Math.abs(uC - uA) > 0.5) {
+      drawIC(uC, '#f87171', 2, [5, 4]);
+      const lx = Math.min(C.x * 2.2, AXIS_MAX * 0.9);
+      const ly = icY(lx, uC);
+      if (ly > 2 && ly < AXIS_MAX) {
+        const lp = toCanvas(lx, ly);
+        ctx.fillStyle = '#f87171';
+        ctx.font = '10px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(`U₂ = ${uC.toFixed(1)}`, lp.cx + 4, lp.cy - 5);
+      }
+    }
+
+    ctx.restore(); // end clip
+
+    // Budget lines
+    if (showOrig) drawBudgetLine(px1, pyVal, income, '#60a5fa', step >= 2 ? [8, 6] : [], step >= 2 ? 1.5 : 2.5);
+    if (showNew) drawBudgetLine(px2, pyVal, income, '#f87171', [], 2.5);
+    if (showComp) drawBudgetLine(px2, pyVal, mComp, '#a78bfa', [6, 4], 2);
+
+    // Budget line labels
+    if (showOrig) {
+      const blMid = toCanvas(Math.min(income / px1 * 0.5, AXIS_MAX * 0.7), income / pyVal * 0.5);
+      ctx.fillStyle = '#60a5fa';
+      ctx.font = '10px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('Original BL', blMid.cx + 8, blMid.cy - 14);
+    }
+    if (showNew) {
+      const blMid = toCanvas(Math.min(income / px2 * 0.5, AXIS_MAX * 0.7), income / pyVal * 0.5);
+      ctx.fillStyle = '#f87171';
+      ctx.font = '10px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('New BL', blMid.cx + 8, blMid.cy + 18);
+    }
+    if (showComp) {
+      const blMid = toCanvas(Math.min(mComp / px2 * 0.5, AXIS_MAX * 0.7), mComp / pyVal * 0.5);
+      ctx.fillStyle = '#a78bfa';
+      ctx.font = '10px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('Compensated BL', blMid.cx + 8, blMid.cy - 14);
+    }
+
+    // Drop lines
+    if (showOrig) drawDropLine(A.x, A.y, '#60a5fa');
+    if (showComp && step !== 1 && step !== 2) drawDropLine(B.x, B.y, '#a78bfa');
+    if (showNew) drawDropLine(C.x, C.y, '#f87171');
+
+    // Points
+    if (showOrig) drawPoint(A.x, A.y, '#60a5fa', 'A', 'right');
+    if (showComp && step !== 1 && step !== 2) drawPoint(B.x, B.y, '#a78bfa', 'B', B.x < A.x ? 'left' : 'right');
+    if (showNew) drawPoint(C.x, C.y, '#f87171', 'C', C.x < B.x ? 'left' : 'right');
+
+    // Decomposition arrows along x-axis
+    if (showDecomp && A.x > 0.1 && B.x > 0.1 && C.x > 0.1) {
+      const arrowY = Math.max(A.y, B.y, C.y) + AXIS_MAX * 0.04;
+      if (Math.abs(B.x - A.x) > 0.5) {
+        drawArrow(A.x, arrowY + 3, B.x, arrowY + 3, '#a78bfa', 'Substitution', true);
+      }
+      if (Math.abs(C.x - B.x) > 0.5) {
+        drawArrow(B.x, arrowY - 3, C.x, arrowY - 3, '#34d399', 'Income', true);
+      }
+    }
+
+    // Update info panel
+    document.getElementById('bundle-a').textContent = `(${A.x.toFixed(1)}, ${A.y.toFixed(1)})`;
+    document.getElementById('bundle-b').textContent = `(${B.x.toFixed(1)}, ${B.y.toFixed(1)})`;
+    document.getElementById('bundle-c').textContent = `(${C.x.toFixed(1)}, ${C.y.toFixed(1)})`;
+
+    const subEff = B.x - A.x;
+    const incEff = C.x - B.x;
+    const totEff = C.x - A.x;
+    const sign = v => v >= 0 ? '+' : '';
+    document.getElementById('sub-effect').textContent = `${sign(subEff)}${subEff.toFixed(2)}`;
+    document.getElementById('inc-effect').textContent = `${sign(incEff)}${incEff.toFixed(2)}`;
+    document.getElementById('total-effect').textContent = `${sign(totEff)}${totEff.toFixed(2)}`;
+
+    document.getElementById('step-desc').innerHTML = stepDescs[step];
+  }
+
+  // Init
+  readSliders();
+  draw();
+})();
+</script>
+</body>
+</html>
